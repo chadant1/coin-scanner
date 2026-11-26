@@ -492,9 +492,9 @@
           <p class="fine">Tap a grade to see what it means and mark it as your coin’s condition. ${m ? `Silver melt value: <b>${money(m)}</b> at $${spot().price.toFixed(2)}/oz${s.noMeltDefault ? " (applies to 40% silver ‘S’ coins only)" : ""}.` : ""} Prices are approximate retail for problem-free coins (${D.PRICES_AS_OF}); cleaned or damaged coins sell for much less.</p>
         </div>
 
-        <a class="btn errors" href="#/errors/${s.id}${year ? "?y=" + year : ""}">
+        <a class="btn errors" href="#/errors/${s.id}?${year ? "y=" + year : ""}${mint ? "&m=" + mint : ""}">
           <span class="eicon">!</span>
-          <span class="grow"><b>Known errors & varieties</b><small>${yearErrs.length ? `<span class="hot">${yearErrs.length} for ${year}</span> · ` : ""}${s.errors.length} total for this series</small></span>
+          <span class="grow"><b>Errors & varieties</b><small>${yearErrs.length ? `<span class="hot">${yearErrs.length} for ${year}</span> · ` : ""}${s.errors.length} listed · DDO/DDR, die chips, cracks, RPMs & full variety databases</small></span>
           <span class="chev">›</span>
         </a>
 
@@ -551,35 +551,111 @@
     window.scrollTo(0, 0);
   }
 
+  const SEARCH_NAMES = {
+    "indian-cent": "Indian cent", "wheat-cent": "Lincoln cent", "memorial-cent": "Lincoln cent", "bicentennial-cent": "Lincoln cent", "shield-cent": "Lincoln cent",
+    "liberty-nickel": "Liberty nickel", "buffalo-nickel": "Buffalo nickel", "jefferson-nickel": "Jefferson nickel", "war-nickel": "Jefferson nickel",
+    "barber-dime": "Barber dime", "mercury-dime": "Mercury dime", "roosevelt-silver": "Roosevelt dime", "roosevelt-clad": "Roosevelt dime",
+    "barber-quarter": "Barber quarter", "standing-liberty": "Standing Liberty quarter", "washington-silver": "Washington quarter", "washington-clad": "Washington quarter",
+    "bicentennial-quarter": "Washington quarter", "state-quarters": "state quarter", "dc-territories": "quarter", "atb-quarters": "quarter", "modern-quarters": "quarter", "semiq-2026": "2026",
+    "barber-half": "Barber half", "walking-liberty": "Walking Liberty half", "franklin-half": "Franklin half", "kennedy-1964": "Kennedy half", "kennedy-40": "Kennedy half",
+    "kennedy-clad": "Kennedy half", "bicentennial-half": "Kennedy half", "morgan-dollar": "Morgan dollar", "peace-dollar": "Peace dollar", "ike-dollar": "Eisenhower dollar",
+    "sba-dollar": "Susan B Anthony dollar", "sacagawea": "Sacagawea dollar", "presidential": "Presidential dollar", "silver-eagle": "Silver Eagle"
+  };
+  function sourceUrl(src, s, year, mint) {
+    const nm = SEARCH_NAMES[s.id] || s.name;
+    const date = year ? String(year) + (mint && mint !== "P" ? "-" + mint : "") : "";
+    const q = {
+      wexler: `site:doubleddie.com ${date} ${nm}`,
+      coneca: `site:conecaonline.org ${nm} doubled dies ${year || ""}`,
+      ngc: `site:ngccoin.com variety-plus ${nm} ${date}`,
+      pcgs: `site:pcgs.com coinfacts ${date} ${nm} doubled die`,
+      vv: `site:varietyvista.com ${nm} ${date}`
+    }[src.id];
+    return "https://www.google.com/search?q=" + encodeURIComponent(q.replace(/\s+/g, " ").trim());
+  }
+
   function viewErrors(id, q) {
     const s = BY_ID[id];
     if (!s) return go("#/browse", true);
     setActiveTab("browse");
+    const V = window.VARIETY_DATA || { MINOR_ERRORS: [], SOURCES: [] };
     const year = q.y ? +q.y : null;
+    const mint = q.m || null;
     const forYear = year ? s.errors.filter(e => e.years.includes(year)) : [];
     const general = s.errors.filter(e => !e.years.length);
     const other = s.errors.filter(e => e.years.length && !forYear.includes(e));
+    const sname = s.name.replace(/\(.*?\)/g, "").trim();
+    const photo = t => "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(t);
     const card = e => `
       <div class="ecard">
         <div class="et"><b>${esc(e.name)}</b>${e.years.length ? `<span class="yrs">${e.years.slice(0, 6).join(", ")}${e.years.length > 6 ? "…" : ""}</span>` : ""}</div>
         <div class="ev">${esc(e.value)}</div>
         <p><span>What to look for:</span> ${esc(e.look)}</p>
-        <a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(s.name.replace(/\(.*?\)/g, "") + " " + e.name + " error")}">See photos ↗</a>
+        <a target="_blank" rel="noopener" href="${photo(sname + " " + e.name)}">See photos ↗</a>
       </div>`;
+    const dateLabel = year ? year + (mint && mint !== "P" ? "-" + mint : "") : "";
     view.innerHTML = `
       <section class="errors-view">
         <button class="back" id="backBtn">‹ Back</button>
         <h1 class="page">Errors & varieties</h1>
         <div class="sub">${esc(s.name)} · ${yearsLabel(s)}</div>
-        ${forYear.length ? `<h3 class="sect hot">For ${year}</h3>${forYear.map(card).join("")}` : year ? `<div class="empty small">No famous errors listed for ${year}. Check the general ones below.</div>` : ""}
-        ${other.length ? `<h3 class="sect">${forYear.length ? "Other years" : "By year"}</h3>${other.map(card).join("")}` : ""}
+
+        <div class="card">
+          <div class="pick-row">
+            <div class="field narrow"><label for="eYear">Year</label>
+              <input id="eYear" type="number" inputmode="numeric" placeholder="${s.years[0]}" value="${year || ""}"></div>
+            <div class="field grow"><label>Mint mark</label>
+              ${chips("emint", s.mints.map(x => [x, x === "P" ? "None / P" : x]), mint || "")}</div>
+          </div>
+        </div>
+
+        ${forYear.length ? `<h3 class="sect hot">Known varieties for ${year}</h3>${forYear.map(card).join("")}`
+          : year ? `<div class="empty small">No famous varieties in this app's list for ${year}. Use the full databases below — most years have minor doubled dies and RPMs listed there.</div>` : ""}
+
+        <div class="card sources">
+          <h3>Every listed variety${dateLabel ? " for " + esc(dateLabel) : ""}</h3>
+          <p class="note">These free databases list minor doubled dies (DDO/DDR), repunched mint marks and dates year by year, with photos and the die markers to match your coin. Each link searches for your exact coin.</p>
+          ${V.SOURCES.map(src => `
+            <a class="srcline" target="_blank" rel="noopener" href="${sourceUrl(src, s, year, mint)}">
+              <span class="grow"><b>${esc(src.name)}</b><small>${esc(src.note)}</small></span><span class="chev">↗</span>
+            </a>`).join("")}
+          <p class="fine">The <i>Cherrypickers' Guide to Rare Die Varieties</i> is a paid book (Whitman) and isn't available as a free database, but NGC VarietyPlus and PCGS show many of its varieties with their “FS” numbers. <a target="_blank" rel="noopener" href="${V.CPG_URL}">Get the book ↗</a></p>
+        </div>
+
+        ${s.hotspots ? `<div class="card hotspots"><h3>Where to look on this coin</h3><p>${esc(s.hotspots)}</p></div>` : ""}
+
+        <h3 class="sect">Minor errors to check on any ${esc(SEARCH_NAMES[s.id] || "coin")}</h3>
+        <div class="minor">
+          ${V.MINOR_ERRORS.map(m => `
+            <details class="mcard">
+              <summary><span class="grow"><b>${esc(m.name)}</b><small>${esc(m.kind)}</small></span><span class="mval">${esc(m.value.split(".")[0])}</span></summary>
+              <p><span>What it is:</span> ${esc(m.what)}</p>
+              <p><span>How to spot it:</span> ${esc(m.look)}</p>
+              <p><span>Typical value:</span> ${esc(m.value)}</p>
+              <a target="_blank" rel="noopener" href="${photo((SEARCH_NAMES[s.id] || sname) + " " + m.name.replace(/\(.*?\)/g, "") + " example")}">See examples ↗</a>
+            </details>`).join("")}
+        </div>
+
+        ${other.length ? `<h3 class="sect">Famous varieties in other years</h3>${other.map(card).join("")}` : ""}
         ${general.length ? `<h3 class="sect">Any year</h3>${general.map(card).join("")}` : ""}
+
         <div class="card tip">
-          <h3>Before you get excited</h3>
-          <p>Most “errors” found in pocket change are damage after the coin left the mint — scratches, dents, plating bubbles, or “machine doubling” (flat, shelf-like doubling that adds little value). True doubled dies show rounded, raised doubling with split serifs. For anything that looks valuable, get it checked by a coin dealer or a grading service such as PCGS, NGC or ANACS.</p>
+          <h3>Real doubling or worthless?</h3>
+          <p>True doubled dies show <b>rounded, raised</b> second images with notches or split serifs, and every coin from that die looks the same. <b>Machine doubling</b> looks flat and shelf-like and adds no value. Scratches cut into the coin, dents, plating bubbles and green spots are damage after minting. For anything that looks valuable, have it checked by CONECA, a dealer or a grading service (PCGS, NGC, ANACS).</p>
         </div>
       </section>`;
     $("#backBtn").onclick = () => history.length > 1 ? history.back() : go(coinHash(s.id, { y: year }));
+    const eh = (y, m) => "#/errors/" + s.id + "?" + (y ? "y=" + y : "") + (m ? "&m=" + m : "");
+    let et;
+    $("#eYear").oninput = e => {
+      clearTimeout(et);
+      const v = parseInt(e.target.value, 10);
+      if (String(v).length === 4 || !e.target.value) et = setTimeout(() => go(eh(v || "", mint), true), 400);
+    };
+    view.querySelector('[data-group="emint"]').onclick = e => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      go(eh(year, b.dataset.v === mint ? "" : b.dataset.v), true);
+    };
     window.scrollTo(0, 0);
   }
 

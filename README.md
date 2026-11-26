@@ -10,6 +10,7 @@ A free phone app for U.S. coins. No sign-in, no ads, no tracking.
 - **Known errors & varieties**: tap the button to see famous errors for that coin and year, what to look for and what they sell for
 - **Silver melt value** for silver coins, using the live silver price
 - **Live price links** to eBay sold listings, PCGS and auction records
+- **Mintages**: how many were made for each year and mint mark
 - **My Coins**: save coins and see an estimated total (stored only on your phone)
 
 It covers 37 U.S. coin series from 1859 to 2026: Indian and Lincoln cents, V/Buffalo/Jefferson nickels, Barber/Mercury/Roosevelt dimes, every quarter series through the 2026 Semiquincentennial designs, Barber through Kennedy halves, and Morgan, Peace, Ike, SBA, Sacagawea, Presidential and Silver Eagle dollars.
@@ -29,10 +30,15 @@ Everything runs on the phone:
 
 1. The camera photo is cropped to the coin.
 2. The average color tells copper, silver-colored and golden coins apart.
-3. [Tesseract.js](https://github.com/naptha/tesseract.js) reads the date and words (e.g. ONE CENT, QUARTER DOLLAR, a state name, PEACE), trying four rotations.
-4. The app ranks matching coin series. You can fix the year, color or coin type with one tap.
+3. Lighting is evened out so raised (embossed) lettering stands out.
+4. The rim is "unrolled" into straight strips, so dates that curve along the edge become straight lines.
+5. [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) text detection and recognition models (via [ONNX Runtime Web](https://onnxruntime.ai/)) find and read the text.
+6. The date is decoded with a rule that it must be a real year (1793–2026). That fixes misreads like an old-style "1919" coming out as "1212".
+7. The app ranks matching coin series. You can fix the year, color or coin type with one tap.
 
-Worn or shiny coins can be hard to read. If the date isn't found, type it in. Mint marks are tiny, so you pick them yourself.
+If the date isn't found automatically, **tap the date on your photo** and the app reads just that spot from several angles. Mint marks are tiny, so you pick them yourself.
+
+The reader (about 15 MB) downloads once from the jsDelivr CDN on your first scan and is cached for offline use.
 
 ## About the values
 
@@ -40,13 +46,20 @@ Prices are built-in estimates of typical retail value for problem-free coins (la
 
 To update prices or add coins, edit `js/data.js`. Each series has a `common` value row, `keys` (key dates) and `errors`.
 
+## Data sources
+
+- Values, key dates and error lists: compiled for this app (see `js/data.js`)
+- Mintage figures: the [OpenNumismat](https://opennumismat.github.io/) "Circulation coins of USA" catalogue (2024)
+
 ## Files
 
 ```
 index.html             app page
 css/styles.css         styles
 js/data.js             coin database (series, values, key dates, errors)
-js/scanner.js          camera, color detection, OCR
+js/mintages.js         mintage figures (from OpenNumismat)
+js/scanner.js          camera, cropping, color detection
+js/coinocr.js          on-device coin text reader (PaddleOCR + ONNX Runtime Web)
 js/app.js              screens, matching, valuation, saved coins
 sw.js                  offline support
 manifest.webmanifest   install-to-home-screen settings

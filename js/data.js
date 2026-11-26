@@ -192,7 +192,7 @@
     },
     {
       id: "buffalo-nickel", name: "Buffalo Nickel", nick: "Indian Head nickel", denom: "nickel",
-      years: [1913, 1938], metal: "silver",
+      years: [1913, 1938], skipYears: [1922, 1932, 1933], metal: "silver",
       composition: "75% copper, 25% nickel.", weight: "5.0 g", diameter: "21.2 mm", designer: "James Earle Fraser",
       mints: ["P", "D", "S"], mintNote: "Mint mark on the back, below FIVE CENTS.",
       about: "An American bison on the back and a Native American portrait on the front. The date is on a raised area that wore off easily — 'no date' buffalos are common.",
@@ -296,7 +296,7 @@
     },
     {
       id: "mercury-dime", name: "Mercury Dime", nick: "Winged Liberty dime", denom: "dime",
-      years: [1916, 1945], metal: "silver", silverOz: 0.07234,
+      years: [1916, 1945], skipYears: [1922, 1932, 1933], metal: "silver", silverOz: 0.07234,
       composition: "90% silver, 10% copper.", weight: "2.50 g", diameter: "17.9 mm", designer: "Adolph A. Weinman",
       mints: ["P", "D", "S"], mintNote: "Mint mark on the back, left of the fasces (bundle of sticks).",
       about: "Liberty wearing a winged cap (people mistook her for Mercury). The back shows a fasces and olive branch. 'Full Bands' — the bands across the fasces fully split — earn a big premium.",
@@ -386,7 +386,7 @@
     },
     {
       id: "standing-liberty", name: "Standing Liberty Quarter", nick: "Standing Liberty", denom: "quarter",
-      years: [1916, 1930], metal: "silver", silverOz: 0.18084,
+      years: [1916, 1930], skipYears: [1922], metal: "silver", silverOz: 0.18084,
       composition: "90% silver, 10% copper.", weight: "6.25 g", diameter: "24.3 mm", designer: "Hermon A. MacNeil",
       mints: ["P", "D", "S"], mintNote: "Mint mark on the front, left of the date, above the step.",
       about: "Liberty standing in a gateway holding a shield and olive branch. Early dates had raised dates that wore off; from 1925 the date was recessed. 'Full Head' coins bring big premiums.",
@@ -409,7 +409,7 @@
     },
     {
       id: "washington-silver", name: "Washington Quarter (Silver)", nick: "Silver quarter", denom: "quarter",
-      years: [1932, 1964], metal: "silver", silverOz: 0.18084,
+      years: [1932, 1964], skipYears: [1933], metal: "silver", silverOz: 0.18084,
       composition: "90% silver, 10% copper.", weight: "6.25 g", diameter: "24.3 mm", designer: "John Flanagan",
       mints: ["P", "D", "S"], mintNote: "Mint mark on the back, below the eagle's wreath.",
       about: "George Washington on the front, an eagle on the back. All 1964-and-earlier quarters are 90% silver — no copper stripe on the edge.",
@@ -592,7 +592,7 @@
     },
     {
       id: "walking-liberty", name: "Walking Liberty Half Dollar", nick: "Walker", denom: "half",
-      years: [1916, 1947], metal: "silver", silverOz: 0.36169,
+      years: [1916, 1947], skipYears: [1922, 1924, 1925, 1926, 1930, 1931, 1932], metal: "silver", silverOz: 0.36169,
       composition: "90% silver, 10% copper.", weight: "12.5 g", diameter: "30.6 mm", designer: "Adolph A. Weinman",
       mints: ["P", "D", "S"], mintNote: "1916–early 1917: front, below IN GOD WE TRUST. 1917–1947: back, lower left near the rim.",
       about: "Liberty striding toward the sun draped in the flag — considered one of the most beautiful U.S. coins. Its design is used on today's Silver Eagle.",

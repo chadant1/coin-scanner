@@ -143,6 +143,26 @@
   let cameraOn = false;
   let deferredInstall = null;
 
+
+  /* ---------- mintages (OpenNumismat catalogue) ---------- */
+  function fmtMintage(n) {
+    if (n >= 1e9) return (n / 1e9).toFixed(2).replace(/\.?0+$/, "") + " billion";
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + " million";
+    return n.toLocaleString("en-US");
+  }
+  function mintageHtml(s, year, mint) {
+    const M = window.MINTAGES && window.MINTAGES[s.id];
+    const y = year && M && M[String(year)];
+    if (!y) return "";
+    const label = m => m === "P" ? "No mark/P" : m;
+    const one = (m, v) => Array.isArray(v)
+      ? v.map(([t, n]) => `<span><b>${esc(t)}${m !== "P" ? "-" + m : ""}</b> ${fmtMintage(n)}</span>`).join("")
+      : `<span class="${mint && (mint === m) ? "on" : ""}"><b>${label(m)}</b> ${fmtMintage(v)}</span>`;
+    const keys = mint && y[mint] ? [mint] : Object.keys(y);
+    const low = keys.some(m => !Array.isArray(y[m]) && y[m] < 1e6);
+    return `<div class="mintage"><div class="mlabel">Mintage ${year}${low ? ` <em class="pill gold">Low</em>` : ""}</div>${keys.map(m => one(m, y[m])).join("")}</div>`;
+  }
+
   /* ---------- views ---------- */
   function setActiveTab(name) {
     document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === name));
@@ -207,25 +227,44 @@
   async function startAnalysis(canvas) {
     S.stopCamera(); cameraOn = false;
     const color = S.analyzeColor(canvas);
-    lastScan = { img: canvas.toDataURL("image/jpeg", 0.85), metal: color.metal, autoMetal: color.metal, year: null, years: [], words: [], denom: null, status: "Reading the coin…", pct: 0, busy: true };
+    lastScan = { canvas, img: canvas.toDataURL("image/jpeg", 0.85), metal: color.metal, autoMetal: color.metal, year: null, years: [], words: [], denom: null, status: "Reading the coin…", pct: 0, busy: true };
     go("#/result");
+    const scan = lastScan;
     try {
-      const text = await S.readText(canvas, p => {
-        if (!lastScan) return;
-        lastScan.status = p.stage === "load" ? "Getting the reader ready (first time only)…" : "Reading date and lettering…";
-        lastScan.pct = p.stage === "load" ? Math.round(p.pct * 0.3) : 30 + Math.round(p.pct * 0.7);
-        updateProgress();
+      const res = await window.CoinOCR.readCoin(canvas, {
+        onLoad: p => { if (lastScan !== scan) return; scan.status = "Getting the reader ready (one-time download)…"; scan.pct = Math.round(p * 0.4); updateProgress(); },
+        onProgress: p => { if (lastScan !== scan) return; scan.status = "Reading the date and lettering…"; scan.pct = 40 + Math.round(p * 0.6); updateProgress(); }
       });
-      const parsed = S.parseText(text, ALL_KEYWORDS);
-      let year = parsed.years[0] || null;
-      if (year === 1776) year = parsed.years.includes(2026) ? 2026 : 1976;
-      Object.assign(lastScan, { year, years: parsed.years.filter(y => y !== 1776), words: parsed.words, busy: false, pct: 100,
-        status: year ? "Done — check the details below." : "Couldn't read the date. Type it in below." });
+      const parsed = S.parseText(res.text, ALL_KEYWORDS);
+      let years = res.years.slice();
+      let year = years[0] || null;
+      if (year === 1776) year = years.includes(2026) ? 2026 : 1976;
+      Object.assign(scan, { year, years: years.filter(y => y !== 1776), words: parsed.words, busy: false, pct: 100,
+        status: year ? "Read the date. Check it below — or tap the date on your photo to re-read." : "Couldn't find the date. Tap the date on your photo, or type it in." });
     } catch (e) {
-      Object.assign(lastScan, { busy: false, pct: 100, error: true,
-        status: navigator.onLine ? "The text reader couldn't start. Enter the year below." : "You're offline — the text reader needs a one-time download. Enter the year below." });
+      Object.assign(scan, { busy: false, pct: 100, error: true,
+        status: navigator.onLine ? "The reader couldn't start. Type the year below." : "You're offline — the reader needs a one-time download. Type the year below." });
     }
-    if (parseHash().parts[0] === "result") viewResult();
+    if (lastScan === scan && parseHash().parts[0] === "result") viewResult();
+  }
+
+  async function readAtTap(fx, fy) {
+    const sc = lastScan; if (!sc || !sc.canvas || sc.tapBusy) return;
+    sc.tapBusy = true; sc.tap = [fx, fy];
+    sc.status = "Reading the spot you tapped…"; sc.busy = true; sc.pct = 20;
+    viewResult();
+    try {
+      const ys = await window.CoinOCR.readAt(sc.canvas, fx, fy, {
+        onLoad: p => { sc.status = "Getting the reader ready (one-time download)…"; sc.pct = Math.round(p * 0.3); updateProgress(); },
+        onProgress: p => { sc.status = "Reading the spot you tapped…"; sc.pct = 30 + Math.round(p * 0.7); updateProgress(); }
+      });
+      if (ys.length) {
+        sc.year = ys[0]; sc.years = Array.from(new Set(ys.concat(sc.years)));
+        sc.status = "Read " + ys[0] + " at the spot you tapped.";
+      } else sc.status = "Couldn't read that spot. Try tapping right on the date, or type it in.";
+    } catch (e) { sc.status = "The reader couldn't start. Type the year below."; }
+    sc.busy = false; sc.tapBusy = false; sc.pct = 100;
+    if (lastScan === sc && parseHash().parts[0] === "result") viewResult();
   }
 
   function updateProgress() {
@@ -245,14 +284,16 @@
     const sc = lastScan;
     view.innerHTML = `
       <section class="result">
-        <div class="result-head">
-          <img src="${sc.img}" alt="Your coin" class="thumb">
-          <div class="grow">
-            <h2>Scan results</h2>
-            <div class="status" id="scanStatus">${esc(sc.status)}</div>
-            <div class="bar${sc.busy ? " busy" : ""}"><i id="scanBar" style="width:${sc.pct}%"></i></div>
+        <h2 class="rtitle">Scan results</h2>
+        <div class="tapwrap">
+          <div class="tapimg" id="tapImg">
+            <img src="${sc.img}" alt="Your coin — tap the date">
+            ${sc.tap ? `<i class="tapdot" style="left:${sc.tap[0] * 100}%;top:${sc.tap[1] * 100}%"></i>` : ""}
           </div>
+          <div class="taphint">👆 <b>Tap the date</b> on your photo to read it</div>
         </div>
+        <div class="status" id="scanStatus">${esc(sc.status)}</div>
+        <div class="bar${sc.busy ? " busy" : ""}"><i id="scanBar" style="width:${sc.pct}%"></i></div>
         <div class="card">
           <div class="field">
             <label for="yearIn">Year on coin</label>
@@ -275,6 +316,10 @@
         </div>
       </section>`;
     renderMatches();
+    $("#tapImg").onclick = e => {
+      const r = e.currentTarget.getBoundingClientRect();
+      readAtTap((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    };
     $("#yearIn").oninput = e => { const y = parseInt(e.target.value, 10); sc.year = y >= 1776 && y <= 2026 ? y : null; renderMatches(); };
     view.querySelectorAll("[data-year]").forEach(b => b.onclick = () => { sc.year = +b.dataset.year; $("#yearIn").value = sc.year; renderMatches(); });
     view.querySelectorAll(".chips").forEach(box => box.onclick = e => {
@@ -400,6 +445,7 @@
               ${chips("mint", s.mints.map(x => [x, x === "P" ? "None / P" : x]), mint || "")}
             </div>
           </div>
+          ${mintageHtml(s, year, mint)}
           ${outOfRange ? `<div class="warn">This series was made ${yearsLabel(s)}. Double-check the year or go back to other matches.</div>` : ""}
           <p class="note">${esc(s.mintNote)}</p>
         </div>
@@ -593,7 +639,8 @@
           <ul>
             <li>Scan the <b>date side</b>, filling the ring.</li>
             <li>Use soft daylight or a lamp from the side — avoid direct glare.</li>
-            <li>The scanner reads the date and lettering and checks the metal color. Worn coins may need the year typed in.</li>
+            <li>If the date isn't picked up automatically, <b>tap the date on your photo</b> and the app reads just that spot.</li>
+            <li>Worn coins may still need the year typed in.</li>
             <li>Mint marks are tiny — pick them yourself (a magnifier helps).</li>
           </ul>
         </div>
@@ -603,9 +650,9 @@
         </div>
         <div class="card">
           <h3>Privacy</h3>
-          <p>Free, no account, no ads, no tracking. Photos never leave your phone. The app only goes online to download the text reader once and to check the silver price.</p>
+          <p>Free, no account, no ads, no tracking. Photos never leave your phone — the text reader runs on the phone itself. The app only goes online to download the reader once (about 15 MB) and to check the silver price.</p>
         </div>
-        <p class="fine center">Coin Scanner · U.S. coins 1859–2026 · ${D.SERIES.length} series</p>
+        <p class="fine center">Coin Scanner · U.S. coins 1859–2026 · ${D.SERIES.length} series<br>Mintage figures: OpenNumismat “Circulation coins of USA” catalogue.<br>Text reader: PaddleOCR models (Apache-2.0) on ONNX Runtime Web (MIT).</p>
       </section>`;
     $("#spotSave").onclick = () => { const p = parseFloat($("#spotIn").value); if (p > 0) { store.set("spot", { price: p, mode: "manual", ts: Date.now() }); renderSpotChip(); alertBox("Silver price set"); viewInfo(); } };
     $("#spotAuto").onclick = async () => { store.set("spot", { price: spot().price, mode: "auto", ts: 0 }); await refreshSpot(true); renderSpotChip(); viewInfo(); };

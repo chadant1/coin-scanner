@@ -1,10 +1,8 @@
 /* Coin Scanner — camera capture, color analysis and on-device text reading (OCR).
- * Everything runs on the phone. The OCR engine (Tesseract.js) is downloaded
- * once from a public CDN the first time you scan, then cached for offline use.
+ * Everything runs on the phone. Text reading lives in coinocr.js.
  */
 (function () {
-  const TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-  let stream = null, track = null, workerPromise = null, progressCb = null;
+  let stream = null, track = null;
 
   /* ---------- camera ---------- */
   async function startCamera(video) {
@@ -132,74 +130,6 @@
     return { metal, rgb: [r, gg, b].map(Math.round), hue: Math.round(hue), sat: +sat.toFixed(2) };
   }
 
-  /* ---------- OCR ---------- */
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      if (window.Tesseract) return resolve();
-      const el = document.createElement("script");
-      el.src = src; el.async = true; el.onload = resolve; el.onerror = () => reject(new Error("ocr-download-failed"));
-      document.head.appendChild(el);
-    });
-  }
-
-  function getWorker() {
-    if (!workerPromise) {
-      workerPromise = (async () => {
-        await loadScript(TESSERACT_URL);
-        const w = await window.Tesseract.createWorker("eng", 1, {
-          logger: m => { if (progressCb) progressCb(m); }
-        });
-        await w.setParameters({ tessedit_pageseg_mode: "11" }); // sparse text: good for coins
-        return w;
-      })();
-      workerPromise.catch(() => { workerPromise = null; });
-    }
-    return workerPromise;
-  }
-
-  function prepForOcr(src, angle) {
-    const s = 1024;
-    const c = document.createElement("canvas"); c.width = c.height = s;
-    const g = c.getContext("2d");
-    g.translate(s / 2, s / 2); g.rotate(angle * Math.PI / 180); g.drawImage(src, -s / 2, -s / 2, s, s);
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    const img = g.getImageData(0, 0, s, s), d = img.data;
-    const hist = new Uint32Array(256), gray = new Uint8ClampedArray(s * s);
-    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
-      const v = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) | 0;
-      gray[j] = v; hist[v]++;
-    }
-    const total = s * s; let acc = 0, lo = 0, hi = 255;
-    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > total * 0.02) { lo = v; break; } }
-    acc = 0;
-    for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > total * 0.02) { hi = v; break; } }
-    const span = Math.max(1, hi - lo);
-    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
-      const v = Math.max(0, Math.min(255, ((gray[j] - lo) * 255) / span));
-      d[i] = d[i + 1] = d[i + 2] = v;
-    }
-    g.putImageData(img, 0, 0);
-    return c;
-  }
-
-  async function readText(canvas, onProgress) {
-    const angles = [0, 90, 270, 180];
-    onProgress && onProgress({ stage: "load", pct: 0 });
-    progressCb = m => {
-      if (m && m.status && /load|initial/i.test(m.status) && onProgress) onProgress({ stage: "load", pct: Math.round((m.progress || 0) * 100) });
-    };
-    const worker = await getWorker();
-    progressCb = null;
-    const texts = [];
-    for (let i = 0; i < angles.length; i++) {
-      onProgress && onProgress({ stage: "read", pct: Math.round((i / angles.length) * 100) });
-      const res = await worker.recognize(prepForOcr(canvas, angles[i]));
-      texts.push(res.data.text || "");
-    }
-    onProgress && onProgress({ stage: "read", pct: 100 });
-    return texts.join("\n");
-  }
-
   /* ---------- interpret text ---------- */
   function ngrams(s, n) { const out = []; for (let i = 0; i + n <= s.length; i++) out.push(s.slice(i, i + n)); return out; }
 
@@ -232,5 +162,5 @@
     return { years, words, letters };
   }
 
-  window.Scanner = { startCamera, stopCamera, setTorch, captureFromVideo, captureFromFile, analyzeColor, readText, parseText };
+  window.Scanner = { startCamera, stopCamera, setTorch, captureFromVideo, captureFromFile, analyzeColor, parseText };
 })();

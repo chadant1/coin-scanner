@@ -7,7 +7,7 @@ A free phone app for U.S. coins. No sign-in, no ads, no tracking.
 - **What the coin is**: series, years made, composition, weight, designer and how to judge wear
 - **What it's worth** in each grade from G-4 (well worn) to MS-67 (superb uncirculated), with a quick **Circulated vs. High grade** summary
 - **Key dates and rarities** for the year you scanned (e.g. 1909-S VDB, 1916-D Mercury dime, 1893-S Morgan)
-- **Known errors & varieties**: tap the button to see famous errors for that coin and year, what to look for and what they sell for
+- **Errors & varieties**: famous errors for that coin and year, plus a guide to minor errors (doubled dies, die chips, die cracks, cuds, repunched mint marks and dates, clashed dies, clips and more) with where to look on each coin, and one-tap links to the full year-by-year listings in free variety databases (Wexler's Die Varieties, CONECA Master Listing, NGC VarietyPlus, PCGS CoinFacts, Variety Vista)
 - **Silver melt value** for silver coins, using the live silver price
 - **Live price links** to eBay sold listings, PCGS and auction records
 - **Mintages**: how many were made for each year and mint mark
@@ -49,6 +49,7 @@ To update prices or add coins, edit `js/data.js`. Each series has a `common` val
 ## Data sources
 
 - Values, key dates and error lists: compiled for this app (see `js/data.js`)
+- Full minor-variety listings: linked out to [Wexler's Die Varieties](https://doubleddie.com), the [CONECA Master Listing](https://conecaonline.org), [NGC VarietyPlus](https://www.ngccoin.com/variety-plus/), [PCGS CoinFacts](https://www.pcgs.com/coinfacts) and [Variety Vista](https://varietyvista.com). The *Cherrypickers' Guide to Rare Die Varieties* is a paid book and isn't included.
 - Mintage figures: the [OpenNumismat](https://opennumismat.github.io/) "Circulation coins of USA" catalogue (2024)
 
 ## Files
@@ -58,6 +59,7 @@ index.html             app page
 css/styles.css         styles
 js/data.js             coin database (series, values, key dates, errors)
 js/mintages.js         mintage figures (from OpenNumismat)
+js/varieties.js        minor-error guide, where-to-look notes, extra varieties, database links
 js/scanner.js          camera, cropping, color detection
 js/coinocr.js          on-device coin text reader (PaddleOCR + ONNX Runtime Web)
 js/app.js              screens, matching, valuation, saved coins

@@ -1,5 +1,5 @@
 /* Coin Scanner service worker — makes the app work offline after the first visit. */
-const VERSION = "coinscan-v5";
+const VERSION = "coinscan-v6";
 const SHELL = [
   "./",
   "./index.html",

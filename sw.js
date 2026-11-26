@@ -1,5 +1,5 @@
 /* Coin Scanner service worker — makes the app work offline after the first visit. */
-const VERSION = "coinscan-v4";
+const VERSION = "coinscan-v5";
 const SHELL = [
   "./",
   "./index.html",
@@ -36,7 +36,7 @@ self.addEventListener("fetch", e => {
   // App files: network first (so updates show up), fall back to cache when offline.
   if (url.origin === self.location.origin) {
     e.respondWith(
-      fetch(req).then(res => {
+      fetch(req, { cache: "no-cache" }).then(res => {
         const copy = res.clone();
         caches.open(VERSION).then(c => c.put(req, copy));
         return res;

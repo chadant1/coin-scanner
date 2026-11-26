@@ -239,7 +239,7 @@
       let years = res.years.slice();
       let year = years[0] || null;
       if (year === 1776) year = years.includes(2026) ? 2026 : 1976;
-      Object.assign(scan, { year, years: years.filter(y => y !== 1776), words: parsed.words, busy: false, pct: 100,
+      Object.assign(scan, { year, years: years.filter(y => y !== 1776), autoScores: res.scores || {}, words: parsed.words, busy: false, pct: 100,
         status: year ? "Read the date. Check it below — or tap the date on your photo to re-read." : "Couldn't find the date. Tap the date on your photo, or type it in." });
     } catch (e) {
       Object.assign(scan, { busy: false, pct: 100, error: true,
@@ -254,13 +254,19 @@
     sc.status = "Reading the spot you tapped…"; sc.busy = true; sc.pct = 20;
     viewResult();
     try {
-      const ys = await window.CoinOCR.readAt(sc.canvas, fx, fy, {
+      const tapRes = await window.CoinOCR.readAt(sc.canvas, fx, fy, {
         onLoad: p => { sc.status = "Getting the reader ready (one-time download)…"; sc.pct = Math.round(p * 0.3); updateProgress(); },
         onProgress: p => { sc.status = "Reading the spot you tapped…"; sc.pct = 30 + Math.round(p * 0.7); updateProgress(); }
       });
-      if (ys.length) {
-        sc.year = ys[0]; sc.years = Array.from(new Set(ys.concat(sc.years)));
-        sc.status = "Read " + ys[0] + " at the spot you tapped.";
+      // combine what the tap read with the automatic read: agreement wins
+      const norm = o => { const m = Math.max(0, ...Object.values(o || {})); const r = {}; for (const k in o) r[k] = m ? o[k] / m : 0; return r; };
+      const t = norm(tapRes.scores), a = norm(sc.autoScores), all = {};
+      for (const k in t) all[k] = (all[k] || 0) + t[k];
+      for (const k in a) all[k] = (all[k] || 0) + 0.8 * a[k];
+      const ys = Object.keys(all).map(Number).sort((x, y) => all[y] - all[x]);
+      if (tapRes.years.length) {
+        sc.year = ys[0]; sc.years = ys.slice(0, 4);
+        sc.status = "Read " + ys[0] + " — tap again elsewhere on the date, or pick another below.";
       } else sc.status = "Couldn't read that spot. Try tapping right on the date, or type it in.";
     } catch (e) { sc.status = "The reader couldn't start. Type the year below."; }
     sc.busy = false; sc.tapBusy = false; sc.pct = 100;

@@ -311,7 +311,7 @@
       await tick();
       opts.onProgress && opts.onProgress(Math.round(((i + 1) / steps.length) * 100));
     }
-    return Object.keys(years).map(Number).sort((a, b) => years[b] - years[a]);
+    return { years: Object.keys(years).map(Number).sort((a, b) => years[b] - years[a]), scores: years };
   }
 
   window.CoinOCR = { load, readCoin, readAt, _internals: { detect, recognize, yearCandidates, enhance, unroll, arcStrip, rotate, crop } };

@@ -278,3 +278,20 @@ table.grades tr.gdesc td { border-top: 0; color: var(--muted); font-size: 13px; 
 .taphint { margin: 10px 0 4px; color: var(--muted); font-size: 14px; }
 .taphint b { color: var(--gold2); }
 .result .status { text-align: center; margin-top: 6px; }
+
+/* variety sources & minor errors */
+.sources .srcline { display: flex; align-items: center; gap: 10px; padding: 12px; margin: 8px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); color: var(--text); text-decoration: none; }
+.sources .srcline b { display: block; font-size: 15px; }
+.sources .srcline small { color: var(--muted); font-size: 12.5px; }
+.sources .srcline .chev { font-size: 18px; color: var(--gold2); }
+.hotspots p { color: #ddd3c2; font-size: 14.5px; }
+.mcard { background: linear-gradient(180deg, var(--panel), #1b1915); border: 1px solid #2f2a22; border-radius: 14px; margin: 8px 0; padding: 0 14px; }
+.mcard summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 13px 0; cursor: pointer; }
+.mcard summary::-webkit-details-marker { display: none; }
+.mcard summary b { display: block; font-family: var(--serif); font-size: 16px; }
+.mcard summary small { color: var(--muted); font-size: 12px; }
+.mcard .mval { color: var(--gold2); font-size: 12.5px; text-align: right; max-width: 42%; }
+.mcard[open] summary { border-bottom: 1px solid #2a251e; }
+.mcard p { font-size: 14px; line-height: 1.5; margin: 10px 0; }
+.mcard p span { color: var(--muted); }
+.mcard a { display: inline-block; margin: 0 0 12px; font-weight: 600; font-size: 14px; text-decoration: none; }
